@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherRx — Modern Floating Pharmacy & Storefront</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#134e4a',
+            }
+          },
+          boxShadow: {
+            'float': '0 20px 50px -12px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(13, 148, 136, 0.06)',
+            'float-hover': '0 28px 60px -12px rgba(15, 23, 42, 0.14), 0 8px 24px -4px rgba(13, 148, 136, 0.12)',
+            'pill': '0 10px 30px -5px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.7)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f4f7f9;
+      background-image: 
+        radial-gradient(at 10% 10%, rgba(20, 184, 166, 0.08) 0px, transparent 50%),
+        radial-gradient(at 90% 15%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 85%, rgba(16, 185, 129, 0.06) 0px, transparent 55%);
+      background-attachment: fixed;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-card:hover {
+      transform: translateY(-5px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-28 selection:bg-brand-500 selection:text-white">
+
+  <!-- Detached Floating Top Navigation Bar -->
+  <header class="sticky top-4 z-40 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <nav class="glass-panel shadow-pill rounded-full px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchMode('customer')">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-slate-900">Aether<span class="text-brand-600">Rx</span></span>
+          <span class="hidden md:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200/60">24/7 Care</span>
+        </div>
+      </div>
+
+      <!-- Search Pill (Desktop) -->
+      <div id="navSearchWrapper" class="hidden md:flex items-center flex-1 max-w-md bg-slate-100/80 hover:bg-slate-100 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-500/30 rounded-full px-4 py-2 border border-slate-200/70 transition">
+        <svg class="w-4 h-4 text-slate-400 mr-2.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="Search medicines, symptoms, vitamins..." oninput="handleSearch(this.value)"
+          class="bg-transparent text-sm text-slate-700 placeholder-slate-400 focus:outline-none w-full" />
+      </div>
+
+      <!-- Right Controls: Mode Switcher + Cart -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Segmented Floating Mode Toggle -->
+        <div class="bg-slate-100/90 p-1 rounded-full flex items-center border border-slate-200/70">
+          <button id="btnModeCustomer" onclick="switchMode('customer')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-brand-700 shadow-sm">
+            Storefront
+          </button>
+          <button id="btnModePharmacist" onclick="switchMode('pharmacist')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all text-slate-500 hover:text-slate-800">
+            Pharmacist
+          </button>
+        </div>
+
+        <!-- Upload Rx Quick Button -->
+        <button onclick="openRxModal()" title="Upload Prescription"
+          class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold border border-brand-200/70 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Upload Rx</span>
+        </button>
+
+        <!-- Cart Button -->
+        <button onclick="toggleCart(true)" class="relative p-2.5 rounded-full bg-slate-900 hover:bg-brand-600 text-white shadow-md transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+          </svg>
+          <span id="cartBadge" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== CUSTOMER STOREFRONT VIEW ==================== -->
+  <main id="customerView" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
+    
+    <!-- Mobile Search Bar -->
+    <div class="md:hidden glass-panel rounded-full px-4 py-2.5 shadow-pill flex items-center">
+      <svg class="w-4 h-4 text-slate-400 mr-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+      </svg>
+      <input type="text" placeholder="Search medicines, vitamins..." oninput="handleSearch(this.value)"
+        class="bg-transparent text-sm text-slate-700 placeholder-slate-400 focus:outline-none w-full" />
+    </div>
+
+    <!-- Floating Hero Card -->
+    <section class="glass-panel rounded-[2rem] p-6 sm:p-10 shadow-float relative overflow-hidden">
+      <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-gradient-to-br from-brand-400/20 to-cyan-400/20 blur-2xl pointer-events-none"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white shadow-sm border border-slate-100 text-xs font-bold text-brand-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Express 30-Min Cold-Chain Delivery Available
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
+            Clinical Care, <br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-cyan-600">Delivered to Your Door.</span>
+          </h1>
+          <p class="text-slate-600 text-sm sm:text-base max-w-xl leading-relaxed">
+            Order verified prescription medications, daily wellness supplements, and home diagnostics with instant pharmacist verification. Use code <span class="font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-lg border border-brand-200">HEALTH15</span> for 15% off.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#catalogSection" class="px-6 py-3.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition">
+              Browse Medicines
+            </a>
+            <button onclick="openRxModal()" class="px-6 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm shadow-sm border border-slate-200/80 transition flex items-center gap-2">
+              <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              Upload Prescription
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Status Island Cards -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+          <div class="glass-card rounded-3xl p-5 shadow-float animate-float-slow">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900">100%</p>
+            <p class="text-xs font-medium text-slate-500 mt-0.5">Licensed & Batch-Verified Stock</p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-5 shadow-float mt-4">
+            <div class="w-10 h-10 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900">28 Min</p>
+            <p class="text-xs font-medium text-slate-500 mt-0.5">Average Local Dispatch Time</p>
+          </div>
+
+          <div class="col-span-2 glass-card rounded-3xl p-4 shadow-float flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-sm">Dr</div>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Clinical Pharmacist On Duty</p>
+                <p class="text-[11px] text-emerald-600 font-semibold">● Online — Free dosage & interaction checks</p>
+              </div>
+            </div>
+            <button onclick="toggleChat(true)" class="px-3.5 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition">
+              Ask Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating Category Filter Bar -->
+    <section id="catalogSection" class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="flex items-center gap-2 self-end sm:self-auto">
+          <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/80 border border-slate-200/80 text-xs font-semibold text-slate-600 cursor-pointer shadow-sm">
+            <input type="checkbox" id="otcOnlyToggle" onchange="renderCatalog()" class="rounded text-brand-600 focus:ring-brand-500" />
+            <span>OTC Only (No Rx)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Floating Product Cards Grid -->
+      <div id="medicineGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PHARMACIST DASHBOARD VIEW ==================== -->
+  <main id="pharmacistView" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+    
+    <!-- Dashboard Header Card -->
+    <div class="glass-panel rounded-[2rem] p-6 shadow-float flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Pharmacist Operations Hub</span>
+        <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Live Dispensary & Inventory Control</h2>
+      </div>
+      <button onclick="openAddMedModal()" class="px-5 py-3 rounded-full bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold shadow-md transition flex items-center gap-2 self-start sm:self-auto">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        Add New Medicine
+      </button>
+    </div>
+
+    <!-- Floating KPI Strip -->
+    <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Rendered by JS -->
+    </div>
+
+    <!-- Two-Column Floating Workspace: Live Orders & Inventory -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Live Customer Orders Queue -->
+      <div class="lg:col-span-5 glass-panel rounded-[2rem] p-6 shadow-float space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold text-base text-slate-900">Live Order Queue</h3>
+          <span id="activeOrderCount" class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800 text-xs font-bold">0 Active</span>
+        </div>
+        <div id="ordersList" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Inventory Stock Table -->
+      <div class="lg:col-span-7 glass-panel rounded-[2rem] p-6 shadow-float space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold text-base text-slate-900">Dispensary Inventory</h3>
+          <span class="text-xs text-slate-500 font-medium">Instant +10 Batch Restock</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <th class="pb-3">Medication</th>
+                <th class="pb-3">Category</th>
+                <th class="pb-3">Type</th>
+                <th class="pb-3">Price</th>
+                <th class="pb-3">Stock</th>
+                <th class="pb-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== FLOATING CART & CHECKOUT DRAWER ==================== -->
+  <div id="cartOverlay" onclick="toggleCart(false)" class="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+  <aside id="cartDrawer" class="fixed top-4 right-4 bottom-4 w-[calc(100vw-2rem)] max-w-md glass-panel rounded-[2rem] shadow-2xl z-50 transform translate-x-[120%] transition-transform duration-300 flex flex-col overflow-hidden">
+    <!-- Drawer Header -->
+    <div class="p-6 border-b border-slate-200/70 flex items-center justify-between">
+      <div>
+        <h3 class="font-extrabold text-lg text-slate-900">Your Pharmacy Bag</h3>
+        <p class="text-xs text-slate-500">Temperature-controlled express delivery</p>
+      </div>
+      <button onclick="toggleCart(false)" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+        ✕
+      </button>
+    </div>
+
+    <!-- Cart Items List -->
+    <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-6 space-y-3">
+      <!-- Rendered by JS -->
+    </div>
+
+    <!-- Checkout Controls -->
+    <div class="p-6 bg-white/90 border-t border-slate-200/80 space-y-4">
+      <!-- Promo Code -->
+      <div class="flex gap-2">
+        <input id="promoInput" type="text" placeholder="Promo code (try HEALTH15)" class="flex-1 px-4 py-2 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30" />
+        <button onclick="applyPromo()" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold transition">Apply</button>
+      </div>
+      <p id="promoFeedback" class="text-xs font-semibold hidden"></p>
+
+      <!-- Rx Attachment Indicator (Shows if Rx item is in cart) -->
+      <div id="cartRxNotice" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-between gap-2">
+        <div class="text-xs text-amber-900">
+          <span class="font-bold block">Rx Verification Required</span>
+          <span id="rxFileStatus" class="text-[11px] text-amber-700">Attach doctor's prescription to checkout</span>
+        </div>
+        <label class="px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer shrink-0 transition">
+          Attach File
+          <input type="file" class="hidden" onchange="handleRxUpload(this)" />
+        </label>
+      </div>
+
+      <!-- Totals -->
+      <div class="space-y-1.5 text-xs">
+        <div class="flex justify-between text-slate-500">
+          <span>Subtotal</span>
+          <span id="cartSubtotal">$0.00</span>
+        </div>
+        <div id="discountRow" class="hidden justify-between text-emerald-600 font-semibold">
+          <span>Discount (HEALTH15)</span>
+          <span id="cartDiscount">-$0.00</span>
+        </div>
+        <div class="flex justify-between text-slate-500">
+          <span>Cold-Chain Delivery</span>
+          <span class="text-emerald-600 font-semibold">FREE</span>
+        </div>
+        <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200/70">
+          <span>Total</span>
+          <span id="cartTotal">$0.00</span>
+        </div>
+      </div>
+
+      <input id="customerNameInput" type="text" placeholder="Patient Full Name" class="w-full px-4 py-2.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white" />
+
+      <button onclick="placeOrder()" class="w-full py-3.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition">
+        Confirm & Dispatch Order
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== FLOATING PRESCRIPTION UPLOAD MODAL ==================== -->
+  <div id="rxModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="glass-panel rounded-[2rem] max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">Upload Prescription (Rx)</h3>
+        <button onclick="closeRxModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Upload a clear photo or PDF of your valid medical prescription. Our licensed pharmacist will verify dosages and unlock Rx items in your cart.
+      </p>
+      <label class="border-2 border-dashed border-brand-300 bg-brand-50/50 hover:bg-brand-50 rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition">
+        <div class="w-12 h-12 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+        </div>
+        <span class="text-sm font-bold text-slate-800">Click to select Rx image or PDF</span>
+        <span id="modalRxFileName" class="text-xs text-brand-600 font-semibold mt-1">Supports JPG, PNG, PDF up to 10MB</span>
+        <input type="file" class="hidden" onchange="handleModalRxUpload(this)" />
+      </label>
+      <button onclick="closeRxModal()" class="w-full py-3 rounded-full bg-slate-900 text-white text-xs font-bold">Done</button>
+    </div>
+  </div>
+
+  <!-- ==================== ADD NEW MEDICINE MODAL (PHARMACIST) ==================== -->
+  <div id="addMedModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="glass-panel rounded-[2rem] max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">Publish New Medication</h3>
+        <button onclick="closeAddMedModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input id="newMedName" type="text" placeholder="Medicine Name & Strength (e.g. Cetirizine 10mg)" class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:outline-none" />
+        <input id="newMedGeneric" type="text" placeholder="Active Ingredient / Generic Name" class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:outline-none" />
+        <div class="grid grid-cols-2 gap-3">
+          <select id="newMedCategory" class="px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:outline-none">
+            <option value="Pain Relief">Pain Relief</option>
+            <option value="Antibiotics">Antibiotics</option>
+            <option value="Vitamins & Supplements">Vitamins & Supplements</option>
+            <option value="First Aid">First Aid</option>
+            <option value="Skincare">Skincare</option>
+          </select>
+          <select id="newMedRx" class="px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:outline-none">
+            <option value="false">OTC (No Rx)</option>
+            <option value="true">Rx Required</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="newMedPrice" type="number" step="0.01" placeholder="Price ($)" class="px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:outline-none" />
+          <input id="newMedStock" type="number" placeholder="Initial Stock Qty" class="px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:outline-none" />
+        </div>
+      </div>
+      <button onclick="addNewMedicine()" class="w-full py-3.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg transition">
+        Add to Live Catalog
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== EMBEDDED FLOATING AI PHARMACIST ASSISTANT ==================== -->
+  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+    <!-- Chat Window -->
+    <div id="aiChatWindow" class="hidden mb-3 w-[calc(100vw-2.5rem)] sm:w-96 glass-panel rounded-[2rem] shadow-2xl overflow-hidden border border-white flex flex-col">
+      <div class="bg-gradient-to-r from-brand-700 to-cyan-700 p-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center font-bold text-sm">Rx</div>
+          <div>
+            <p class="text-sm font-bold leading-tight">AetherRx AI Pharmacist</p>
+            <p class="text-[11px] text-brand-100">Live Inventory & Dosage Assistant</p>
+          </div>
+        </div>
+        <button onclick="toggleChat(false)" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div id="chatMessages" class="p-4 h-72 overflow-y-auto space-y-3 text-xs bg-slate-50/60">
+        <div class="bg-white p-3.5 rounded-2xl rounded-tl-sm shadow-xs border border-slate-100 text-slate-700 leading-relaxed">
+          Hello! I'm your AetherRx Clinical Assistant. Ask me about live medicine stock, OTC alternatives, store hours, or promo codes.
+        </div>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="px-3 py-2 bg-white/80 border-t border-slate-100 flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="sendQuickChat('Is Amoxicillin in stock?')" class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-semibold whitespace-nowrap hover:bg-brand-100">Stock check?</button>
+        <button onclick="sendQuickChat('Any active promo codes?')" class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-semibold whitespace-nowrap hover:bg-brand-100">Promo code?</button>
+        <button onclick="sendQuickChat('What do you have for fever?')" class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-semibold whitespace-nowrap hover:bg-brand-100">Fever relief</button>
+      </div>
+
+      <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200/70 flex items-center gap-2">
+        <input id="chatInput" type="text" placeholder="Ask about medications or stock..." class="flex-1 px-3.5 py-2 rounded-full bg-slate-100 text-xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30" />
+        <button type="submit" class="w-9 h-9 rounded-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <!-- Floating Chat Launcher Pill -->
+    <button onclick="toggleChat()" class="group flex items-center gap-2.5 pl-4 pr-5 py-3.5 rounded-full bg-slate-900 hover:bg-brand-600 text-white shadow-xl shadow-slate-900/20 transition-all">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+      <span class="text-xs font-bold tracking-wide">Ask Pharmacist</span>
+    </button>
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div id="toastPill" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+    Added to bag
+  </div>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    const categories = ['All', 'Pain Relief', 'Antibiotics', 'Vitamins & Supplements', 'First Aid', 'Skincare'];
+    let selectedCategory = 'All';
+    let searchQuery = '';
+    let promoApplied = false;
+    let uploadedRxName = '';
+
+    let medicines = [
+      { id: 1, name: 'Panadol Extra 500mg', generic: 'Paracetamol + Caffeine', category: 'Pain Relief', price: 6.50, stock: 42, rx: false, dosage: '24 Tablets', badge: 'Fast Relief' },
+      { id: 2, name: 'Augmentin 625mg Duo', generic: 'Amoxicillin + Clavulanate', category: 'Antibiotics', price: 18.75, stock: 16, rx: true, dosage: '14 Film-Coated Tabs', badge: 'Rx Required' },
+      { id: 3, name: 'Neurobion Forte', generic: 'Vitamin B1 + B6 + B12', category: 'Vitamins & Supplements', price: 11.20, stock: 35, rx: false, dosage: '30 Tablets', badge: 'Daily Nerve Care' },
+      { id: 4, name: 'Brufen 400mg', generic: 'Ibuprofen BP', category: 'Pain Relief', price: 5.80, stock: 29, rx: false, dosage: '30 Tablets', badge: 'Anti-Inflammatory' },
+      { id: 5, name: 'Zithromax 500mg', generic: 'Azithromycin Dihydrate', category: 'Antibiotics', price: 22.00, stock: 8, rx: true, dosage: '6 Capsules', badge: 'Low Stock' },
+      { id: 6, name: 'CeraVe Hydrating Cleanser', generic: 'Ceramides + Hyaluronic Acid', category: 'Skincare', price: 16.40, stock: 21, rx: false, dosage: '236ml Pump', badge: 'Derm Tested' },
+      { id: 7, name: 'Hydrocolloid Sterile Strips', generic: 'Advanced Wound Dressing', category: 'First Aid', price: 9.90, stock: 50, rx: false, dosage: '20 Sterile Pads', badge: 'Waterproof' },
+      { id: 8, name: 'Sunlight D3 5000 IU', generic: 'Cholecalciferol Softgels', category: 'Vitamins & Supplements', price: 14.50, stock: 19, rx: false, dosage: '60 Softgels', badge: 'Immunity' }
+    ];
+
+    let cart = [];
+
+    let orders = [
+      { id: 'ORD-8491', patient: 'Sara Mansoor', items: 'Panadol Extra (x2), Neurobion Forte (x1)', total: 24.20, status: 'Verified', rxAttached: false, time: '8 mins ago' },
+      { id: 'ORD-8490', patient: 'Hamza Tariq', items: 'Augmentin 625mg (x1)', total: 18.75, status: 'Preparing', rxAttached: true, time: '19 mins ago' }
+    ];
+
+    // ==================== NAVIGATION & MODES ====================
+    function switchMode(mode) {
+      const custView = document.getElementById('customerView');
+      const pharmView = document.getElementById('pharmacistView');
+      const btnCust = document.getElementById('btnModeCustomer');
+      const btnPharm = document.getElementById('btnModePharmacist');
+
+      if (mode === 'customer') {
+        custView.classList.remove('hidden');
+        pharmView.classList.add('hidden');
+        btnCust.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-brand-700 shadow-sm';
+        btnPharm.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all text-slate-500 hover:text-slate-800';
+        renderCatalog();
+      } else {
+        custView.classList.add('hidden');
+        pharmView.classList.remove('hidden');
+        btnPharm.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-brand-700 shadow-sm';
+        btnCust.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all text-slate-500 hover:text-slate-800';
+        renderPharmacistDashboard();
+      }
+    }
+
+    // ==================== CATALOG & FILTERING ====================
+    function renderCategories() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = categories.map(cat => {
+        const active = cat === selectedCategory;
+        return `
+          <button onclick="selectCategory('${cat}')"
+            class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+              active 
+                ? 'bg-slate-900 text-white shadow-md' 
+                : 'bg-white/85 hover:bg-white text-slate-600 border border-slate-200/80 shadow-xs'
+            }">
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderCatalog();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.toLowerCase().trim();
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('medicineGrid');
+      const otcOnly = document.getElementById('otcOnlyToggle').checked;
+
+      const filtered = medicines.filter(m => {
+        const matchesCat = selectedCategory === 'All' || m.category === selectedCategory;
+        const matchesSearch = m.name.toLowerCase().includes(searchQuery) || m.generic.toLowerCase().includes(searchQuery) || m.category.toLowerCase().includes(searchQuery);
+        const matchesOtc = !otcOnly || !m.rx;
+        return matchesCat && matchesSearch && matchesOtc;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-panel rounded-[2rem] p-12 text-center space-y-2">
+            <p class="font-bold text-slate-800">No matching medications found</p>
+            <p class="text-xs text-slate-500">Try clearing filters or ask our AI Pharmacist for an alternative.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(med => {
+        const inCart = cart.find(c => c.id === med.id);
+        const outOfStock = med.stock <= 0;
+
+        return `
+          <div class="glass-card rounded-[1.75rem] p-5 shadow-float hover:shadow-float-hover flex flex-col justify-between">
+            <div>
+              <!-- Top Badges -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                  med.rx ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'
+                }">
+                  ${med.rx ? 'Rx Required' : 'OTC'}
+                </span>
+                <span class="text-[11px] font-semibold text-slate-400">${med.stock} in stock</span>
+              </div>
+
+              <!-- Title & Generic -->
+              <h3 class="font-extrabold text-base text-slate-900 leading-snug">${med.name}</h3>
+              <p class="text-xs text-slate-500 font-medium mt-0.5">${med.generic}</p>
+              
+              <div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100/80 text-[11px] font-semibold text-slate-600">
+                <span>${med.dosage}</span>
+                <span>•</span>
+                <span class="text-brand-700">${med.category}</span>
+              </div>
+            </div>
+
+            <!-- Price & Add Action -->
+            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                <span class="text-[11px] text-slate-400 block">Pack Price</span>
+                <span class="text-lg font-extrabold text-slate-900">$${med.price.toFixed(2)}</span>
+              </div>
+
+              <button onclick="addToCart(${med.id})" ${outOfStock ? 'disabled' : ''}
+                class="px-4 py-2.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 ${
+                  outOfStock 
+                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
+                    : 'bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20'
+                }">
+                <span>${outOfStock ? 'Sold Out' : (inCart ? `In Bag (${inCart.qty})` : '+ Add')}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== CART & CHECKOUT ====================
+    function addToCart(id) {
+      const med = medicines.find(m => m.id === id);
+      if (!med || med.stock <= 0) return;
+
+      const existing = cart.find(c => c.id === id);
+      if (existing) {
+        if (existing.qty < med.stock) {
+          existing.qty += 1;
+        } else {
+          showToast('Maximum available stock reached');
+          return;
+        }
+      } else {
+        cart.push({ ...med, qty: 1 });
+      }
+
+      updateCartUI();
+      renderCatalog();
+      showToast(`Added ${med.name} to bag`);
+    }
+
+    function updateQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      const med = medicines.find(m => m.id === id);
+
+      const newQty = cart[idx].qty + delta;
+      if (newQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (newQty <= med.stock) {
+        cart[idx].qty = newQty;
+      }
+      updateCartUI();
+      renderCatalog();
+    }
+
+    function applyPromo() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      const feedback = document.getElementById('promoFeedback');
+      feedback.classList.remove('hidden');
+
+      if (code === 'HEALTH15') {
+        promoApplied = true;
+        feedback.textContent = '✓ HEALTH15 applied — 15% discount unlocked!';
+        feedback.className = 'text-xs font-semibold text-emerald-600';
+      } else {
+        promoApplied = false;
+        feedback.textContent = 'Invalid promo code. Try HEALTH15.';
+        feedback.className = 'text-xs font-semibold text-rose-500';
+      }
+      updateCartUI();
+    }
+
+    function handleRxUpload(input) {
+      if (input.files && input.files[0]) {
+        uploadedRxName = input.files[0].name;
+        document.getElementById('rxFileStatus').textContent = `✓ Attached: ${uploadedRxName}`;
+        showToast('Prescription attached');
+      }
+    }
+
+    function handleModalRxUpload(input) {
+      if (input.files && input.files[0]) {
+        uploadedRxName = input.files[0].name;
+        document.getElementById('modalRxFileName').textContent = `✓ Selected: ${uploadedRxName}`;
+        updateCartUI();
+      }
+    }
+
+    function updateCartUI() {
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cartBadge').textContent = totalItems;
+
+      const container = document.getElementById('cartItemsContainer');
+      const rxNotice = document.getElementById('cartRxNotice');
+      const hasRxItem = cart.some(item => item.rx);
+
+      if (hasRxItem) {
+        rxNotice.classList.remove('hidden');
+        if (uploadedRxName) {
+          document.getElementById('rxFileStatus').textContent = `✓ Attached: ${uploadedRxName}`;
+        }
+      } else {
+        rxNotice.classList.add('hidden');
+      }
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
+            <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">🛍️</div>
+            <p class="font-bold text-sm text-slate-700">Your pharmacy bag is empty</p>
+            <p class="text-xs text-slate-400">Add medicines or wellness items to get started.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = cart.map(item => `
+          <div class="p-3.5 rounded-2xl bg-white border border-slate-100 shadow-xs flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="font-bold text-xs text-slate-900 truncate">${item.name}</p>
+                ${item.rx ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Rx</span>' : ''}
+              </div>
+              <p class="text-[11px] text-slate-500">$${item.price.toFixed(2)} each</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="updateQty(${item.id}, -1)" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-xs">-</button>
+              <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
+              <button onclick="updateQty(${item.id}, 1)" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-xs">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discount = promoApplied ? subtotal * 0.15 : 0;
+      const total = subtotal - discount;
+
+      document.getElementById('cartSubtotal').textContent = `$${subtotal.toFixed(2)}`;
+      const discountRow = document.getElementById('discountRow');
+      if (promoApplied && subtotal > 0) {
+        discountRow.classList.remove('hidden');
+        discountRow.classList.add('flex');
+        document.getElementById('cartDiscount').textContent = `-$${discount.toFixed(2)}`;
+      } else {
+        discountRow.classList.add('hidden');
+        discountRow.classList.remove('flex');
+      }
+      document.getElementById('cartTotal').textContent = `$${total.toFixed(2)}`;
+    }
+
+    function placeOrder() {
+      if (cart.length === 0) {
+        showToast('Add items to your bag first');
+        return;
+      }
+      const hasRxItem = cart.some(item => item.rx);
+      if (hasRxItem && !uploadedRxName) {
+        showToast('Please attach a prescription for Rx items');
+        return;
+      }
+
+      const patientName = document.getElementById('customerNameInput').value.trim() || 'Walk-in Online Patient';
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const total = promoApplied ? subtotal * 0.85 : subtotal;
+
+      // Deduct stock
+      cart.forEach(cartItem => {
+        const med = medicines.find(m => m.id === cartItem.id);
+        if (med) med.stock = Math.max(0, med.stock - cartItem.qty);
+      });
+
+      const summary = cart.map(c => `${c.name} (x${c.qty})`).join(', ');
+      const newOrder = {
+        id: 'ORD-' + Math.floor(8500 + Math.random() * 1400),
+        patient: patientName,
+        items: summary,
+        total: total,
+        status: hasRxItem ? 'Rx Review' : 'Preparing',
+        rxAttached: hasRxItem,
+        time: 'Just now'
+      };
+
+      orders.unshift(newOrder);
+      cart = [];
+      uploadedRxName = '';
+      document.getElementById('customerNameInput').value = '';
+      updateCartUI();
+      renderCatalog();
+      toggleCart(false);
+      showToast(`Order ${newOrder.id} dispatched to Pharmacist!`);
+    }
+
+    function toggleCart(open) {
+      const overlay = document.getElementById('cartOverlay');
+      const drawer = document.getElementById('cartDrawer');
+      if (open) {
+        overlay.classList.remove('hidden');
+        drawer.classList.remove('translate-x-[120%]');
+      } else {
+        overlay.classList.add('hidden');
+        drawer.classList.add('translate-x-[120%]');
+      }
+    }
+
+    // ==================== PHARMACIST DASHBOARD ====================
+    function renderPharmacistDashboard() {
+      const totalRevenue = orders.reduce((s, o) => s + o.total, 0);
+      const lowStockCount = medicines.filter(m => m.stock <= 10).length;
+      const rxPending = orders.filter(o => o.status === 'Rx Review' || o.status === 'Preparing').length;
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="glass-card rounded-3xl p-5 shadow-float">
+          <p class="text-xs font-bold text-slate-400 uppercase">Today's Dispensary Sales</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">$${totalRevenue.toFixed(2)}</p>
+          <span class="text-[11px] font-semibold text-emerald-600">+18.4% vs yesterday</span>
+        </div>
+        <div class="glass-card rounded-3xl p-5 shadow-float">
+          <p class="text-xs font-bold text-slate-400 uppercase">Active Queue</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${rxPending} Orders</p>
+          <span class="text-[11px] font-semibold text-brand-600">Avg fulfillment: 14m</span>
+        </div>
+        <div class="glass-card rounded-3xl p-5 shadow-float">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Catalog SKUs</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${medicines.length} Items</p>
+          <span class="text-[11px] font-semibold text-slate-500">Cold-chain synced</span>
+        </div>
+        <div class="glass-card rounded-3xl p-5 shadow-float">
+          <p class="text-xs font-bold text-slate-400 uppercase">Low Stock Alerts</p>
+          <p class="text-2xl font-extrabold ${lowStockCount > 0 ? 'text-rose-600' : 'text-emerald-600'} mt-1">${lowStockCount} SKUs</p>
+          <span class="text-[11px] font-semibold text-slate-500">Threshold &le; 10 units</span>
+        </div>
+      `;
+
+      document.getElementById('activeOrderCount').textContent = `${orders.length} Total`;
+      document.getElementById('ordersList').innerHTML = orders.map((ord, index) => `
+        <div class="p-4 rounded-2xl bg-white border border-slate-100 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-extrabold text-xs text-brand-700">${ord.id}</span>
+              <span class="text-xs font-bold text-slate-800 ml-1.5">• ${ord.patient}</span>
+            </div>
+            <span class="text-[11px] text-slate-400">${ord.time}</span>
+          </div>
+          <p class="text-xs text-slate-600">${ord.items}</p>
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-extrabold text-xs text-slate-900">$${ord.total.toFixed(2)}</span>
+            <button onclick="cycleOrderStatus(${index})" class="px-3 py-1 rounded-full text-[11px] font-bold transition ${
+              ord.status === 'Dispatched' 
+                ? 'bg-emerald-100 text-emerald-800' 
+                : 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+            }">
+              Status: ${ord.status} ↻
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('inventoryTableBody').innerHTML = medicines.map(med => `
+        <tr class="hover:bg-white/60">
+          <td class="py-3 pr-2">
+            <p class="font-bold text-slate-900 text-xs">${med.name}</p>
+            <p class="text-[11px] text-slate-400">${med.generic}</p>
+          </td>
+          <td class="py-3 text-xs text-slate-600">${med.category}</td>
+          <td class="py-3">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${med.rx ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">
+              ${med.rx ? 'Rx' : 'OTC'}
+            </span>
+          </td>
+          <td class="py-3 text-xs font-bold text-slate-800">$${med.price.toFixed(2)}</td>
+          <td class="py-3">
+            <span class="text-xs font-extrabold ${med.stock <= 10 ? 'text-rose-600' : 'text-slate-700'}">${med.stock}</span>
+          </td>
+          <td class="py-3 text-right">
+            <button onclick="restockMed(${med.id})" class="px-3 py-1 rounded-full bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white text-[11px] font-bold transition">
+              +10 Restock
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function cycleOrderStatus(idx) {
+      const flow = ['Rx Review', 'Preparing', 'Verified', 'Dispatched'];
+      const current = orders[idx].status;
+      const next = flow[(flow.indexOf(current) + 1) % flow.length];
+      orders[idx].status = next;
+      renderPharmacistDashboard();
+      showToast(`Order ${orders[idx].id} marked as ${next}`);
+    }
+
+    function restockMed(id) {
+      const med = medicines.find(m => m.id === id);
+      if (med) {
+        med.stock += 10;
+        renderPharmacistDashboard();
+        showToast(`Restocked +10 units of ${med.name}`);
+      }
+    }
+
+    function openAddMedModal() {
+      document.getElementById('addMedModal').classList.remove('hidden');
+      document.getElementById('addMedModal').classList.add('flex');
+    }
+
+    function closeAddMedModal() {
+      document.getElementById('addMedModal').classList.add('hidden');
+      document.getElementById('addMedModal').classList.remove('flex');
+    }
+
+    function addNewMedicine() {
+      const name = document.getElementById('newMedName').value.trim();
+      const generic = document.getElementById('newMedGeneric').value.trim() || 'Standard Formulation';
+      const category = document.getElementById('newMedCategory').value;
+      const rx = document.getElementById('newMedRx').value === 'true';
+      const price = parseFloat(document.getElementById('newMedPrice').value) || 12.00;
+      const stock = parseInt(document.getElementById('newMedStock').value) || 25;
+
+      if (!name) {
+        showToast('Enter medication name');
+        return;
+      }
+
+      medicines.unshift({
+        id: Date.now(),
+        name,
+        generic,
+        category,
+        price,
+        stock,
+        rx,
+        dosage: 'Standard Pack',
+        badge: 'New Arrival'
+      });
+
+      closeAddMedModal();
+      renderPharmacistDashboard();
+      showToast(`${name} published to storefront`);
+    }
+
+    // ==================== MODALS & AI CHAT ====================
+    function openRxModal() {
+      document.getElementById('rxModal').classList.remove('hidden');
+      document.getElementById('rxModal').classList.add('flex');
+    }
+
+    function closeRxModal() {
+      document.getElementById('rxModal').classList.add('hidden');
+      document.getElementById('rxModal').classList.remove('flex');
+    }
+
+    function toggleChat(forceState) {
+      const win = document.getElementById('aiChatWindow');
+      if (typeof forceState === 'boolean') {
+        win.classList.toggle('hidden', !forceState);
+      } else {
+        win.classList.toggle('hidden');
+      }
+    }
+
+    function sendQuickChat(text) {
+      document.getElementById('chatInput').value = text;
+      handleChatSubmit(new Event('submit'));
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      appendMessage(msg, 'user');
+      input.value = '';
+
+      setTimeout(() => {
+        const reply = generatePharmacistReply(msg);
+        appendMessage(reply, 'bot');
+      }, 350);
+    }
+
+    function appendMessage(text, sender) {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      if (sender === 'user') {
+        div.className = 'bg-brand-600 text-white p-3 rounded-2xl rounded-tr-sm ml-8 shadow-xs leading-relaxed';
+      } else {
+        div.className = 'bg-white text-slate-700 p-3.5 rounded-2xl rounded-tl-sm mr-6 shadow-xs border border-slate-100 leading-relaxed';
+      }
+      div.textContent = text;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function generatePharmacistReply(query) {
+      const q = query.toLowerCase();
+      if (q.includes('promo') || q.includes('discount') || q.includes('code')) {
+        return 'Use promo code HEALTH15 in your Pharmacy Bag at checkout for an instant 15% discount on your order!';
+      }
+      if (q.includes('fever') || q.includes('pain') || q.includes('headache')) {
+        const panadol = medicines.find(m => m.name.includes('Panadol'));
+        return `For mild-to-moderate fever or headache, Panadol Extra 500mg (OTC) is in stock (${panadol ? panadol.stock : 40} packs available at $${panadol ? panadol.price.toFixed(2) : '6.50'}). Adults typically take 1–2 tablets every 4–6 hours (max 8/day).`;
+      }
+      if (q.includes('amoxicillin') || q.includes('augmentin') || q.includes('antibiotic')) {
+        const aug = medicines.find(m => m.name.includes('Augmentin'));
+        return `Augmentin 625mg Duo (Amoxicillin + Clavulanate) has ${aug ? aug.stock : 16} packs in stock. Because it is an antibiotic, a valid doctor's prescription (Rx) must be attached at checkout.`;
+      }
+      if (q.includes('hour') || q.includes('open') || q.includes('delivery')) {
+        return 'AetherRx operates 24/7 with an average 28-minute cold-chain local dispatch time.';
+      }
+      // Dynamic stock lookup
+      const matched = medicines.find(m => q.includes(m.name.toLowerCase().split(' ')[0]) || q.includes(m.generic.toLowerCase().split(' ')[0]));
+      if (matched) {
+        return `${matched.name} (${matched.generic}) is currently ${matched.stock > 0 ? `in stock (${matched.stock} units available at $${matched.price.toFixed(2)})` : 'out of stock'}. ${matched.rx ? 'Requires Rx upload.' : 'Available Over-the-Counter (OTC).'}`;
+      }
+      return 'I can help check live stock, compare OTC vs. Rx requirements, or share dosage guidance. Try asking about a specific medicine like Panadol, Augmentin, or Neurobion!';
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toastPill');
+      toast.textContent = text;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    // Initialize
+    renderCategories();
+    renderCatalog();
+    updateCartUI();
+  </script>
+</body>
+</html>
